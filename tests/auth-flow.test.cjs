@@ -364,6 +364,27 @@ test('Google approved login issues a token; pending, rejected and other roles st
   }
 });
 
+test('Google accounts with admin permissions are sent to admin login before Creator checks', async () => {
+  for (const intent of ['sign-in', 'lookup', 'register']) {
+    const db = database({
+      googleUser: {
+        id: 'google-admin',
+        email: 'creator@example.com',
+        identities: [{ provider: 'google' }],
+        app_metadata: { role: 'admin' },
+      },
+    });
+    db.account.is_active = false;
+    const { POST } = load('src/app/api/creator/google-auth/route.ts', db.mocks);
+    const response = await POST(request({ intent, acceptTerms: true }, 'google-token'));
+    assert.equal(response.status, 409);
+    const result = await response.json();
+    assert.equal(result.code, 'ADMIN_LOGIN_REQUIRED');
+    assert.equal(result.token, undefined);
+    assert.deepEqual(db.calls, []);
+  }
+});
+
 test('Google registration creates pending profiles, never active sessions', async () => {
   const db = database({ account: null, profile: null });
   const { POST } = load('src/app/api/creator/google-auth/route.ts', db.mocks);

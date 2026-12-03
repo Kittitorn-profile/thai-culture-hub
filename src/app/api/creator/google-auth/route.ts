@@ -10,6 +10,8 @@ import { getSupabaseAdmin } from 'src/server/supabase-admin';
 import { createAdminToken } from 'src/server/admin-api-auth';
 import { cleanText, getBearerToken, mapCreatorProfile } from 'src/server/creator-auth';
 
+import { getRoleHomePath } from 'src/auth/utils/role-redirect';
+
 export const runtime = 'nodejs';
 
 const USERS_TABLE = process.env.ADMIN_USERS_TABLE ?? 'user';
@@ -40,6 +42,16 @@ export async function POST(request: NextRequest) {
 
   if (authError || !authUser?.email || !providers.includes('google')) {
     return NextResponse.json({ message: 'การยืนยันตัวตนด้วย Google ไม่ถูกต้อง' }, { status: 401 });
+  }
+
+  if (getRoleHomePath({ app_metadata: authUser.app_metadata }) === '/admin') {
+    return NextResponse.json(
+      {
+        code: 'ADMIN_LOGIN_REQUIRED',
+        message: 'บัญชีนี้เป็นบัญชีผู้ดูแล กรุณาเข้าสู่ระบบที่หน้า /admin-login',
+      },
+      { status: 409 }
+    );
   }
 
   const email = authUser.email.trim().toLowerCase();

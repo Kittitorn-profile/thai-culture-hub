@@ -15,6 +15,7 @@ import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import InputAdornment from '@mui/material/InputAdornment';
 
+import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 import { useRouter, useSearchParams } from 'src/routes/hooks';
 
@@ -149,6 +150,7 @@ export function CreatorSignInView() {
         body: JSON.stringify({ intent: 'sign-in', acceptTerms }),
       });
       const result = (await response.json().catch(() => ({}))) as {
+        code?: string;
         token?: string | null;
         message?: string;
         outcome?: 'signed_in' | 'pending' | 'registration_submitted';
@@ -156,6 +158,10 @@ export function CreatorSignInView() {
       };
 
       if (!response.ok) {
+        if (result.code === 'ADMIN_LOGIN_REQUIRED') {
+          router.replace(paths.adminLogin);
+          return;
+        }
         setError(result.message ?? 'ดำเนินการด้วย Google ไม่สำเร็จ');
         setIsGoogleLoading(false);
         return;
@@ -426,6 +432,9 @@ export function CreatorSignInView() {
               สมัครเป็น Creator
             </Link>
           </Typography>
+          <Link component={RouterLink} href={paths.adminLogin} variant="body2" textAlign="center">
+            เข้าสู่ระบบผู้ดูแล
+          </Link>
         </Stack>
       </Box>
     </Box>
